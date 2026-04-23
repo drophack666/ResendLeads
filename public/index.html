@@ -1,0 +1,2032 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ResendLeads — Instagram Lead Scraper</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0a;
+      --bg-card: #111111;
+      --bg-sidebar: #080808;
+      --bg-input: #161616;
+      --border: #1f1f1f;
+      --border-focus: #3f3f3f;
+      --accent: #f97316;
+      --accent-hover: #ea6c0a;
+      --accent-dim: rgba(249,115,22,0.12);
+      --text-primary: #e4e4e7;
+      --text-secondary: #71717a;
+      --text-muted: #3f3f3f;
+      --green: #22c55e;
+      --yellow: #eab308;
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --indigo-dim: rgba(99,102,241,0.1);
+      --indigo-border: rgba(99,102,241,0.25);
+      --radius: 12px;
+      --radius-sm: 8px;
+      --sidebar-w: 240px;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── LAYOUT ── */
+    .app { display: flex; height: 100vh; overflow: hidden; }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      width: var(--sidebar-w);
+      min-width: var(--sidebar-w);
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 0;
+      overflow-y: auto;
+      transition: transform 0.25s ease;
+      z-index: 100;
+    }
+
+    .sidebar-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 22px 20px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo-icon {
+      width: 34px;
+      height: 34px;
+      background: var(--accent);
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .logo-icon svg { color: #fff; }
+
+    .logo-text {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.3px;
+    }
+
+    .logo-tagline {
+      font-size: 10px;
+      color: var(--text-secondary);
+      margin-top: 1px;
+    }
+
+    .sidebar-nav {
+      padding: 12px 10px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .nav-label {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      padding: 8px 10px 4px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      color: var(--text-secondary);
+      font-weight: 500;
+      transition: background 0.15s, color 0.15s;
+      user-select: none;
+      border: 1px solid transparent;
+    }
+
+    .nav-item:hover { background: #161616; color: var(--text-primary); }
+
+    .nav-item.active {
+      background: var(--accent-dim);
+      color: var(--accent);
+      border-color: rgba(249,115,22,0.2);
+    }
+
+    .nav-item svg { flex-shrink: 0; opacity: 0.8; }
+    .nav-item.active svg { opacity: 1; }
+
+    .sidebar-footer {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+    }
+
+    .version-badge {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* ── MAIN ── */
+    .main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 32px;
+      background: var(--bg);
+    }
+
+    /* ── SECTION ── */
+    .section { display: none; animation: fadeIn 0.2s ease; }
+    .section.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── PAGE HEADER ── */
+    .page-header { margin-bottom: 28px; }
+    .page-header h1 {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.4px;
+    }
+    .page-header p {
+      color: var(--text-secondary);
+      margin-top: 4px;
+      font-size: 13px;
+    }
+
+    /* ── CARDS ── */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+
+    .card-title {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+    }
+
+    /* ── STAT CARDS ── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.2s;
+    }
+
+    .stat-card:hover { border-color: #2a2a2a; }
+
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--accent);
+      opacity: 0.6;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+    }
+
+    .stat-value {
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -1px;
+      line-height: 1;
+    }
+
+    .stat-icon {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      width: 34px;
+      height: 34px;
+      background: var(--accent-dim);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+    }
+
+    /* ── SCRAPER CARD ── */
+    .scraper-card {
+      margin-bottom: 24px;
+    }
+
+    .scraper-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .scraper-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      flex-shrink: 0;
+      transition: background 0.3s;
+    }
+
+    .status-dot.running {
+      background: var(--green);
+      box-shadow: 0 0 8px rgba(34,197,94,0.5);
+      animation: pulse 2s infinite;
+    }
+
+    .status-dot.stopped { background: var(--text-muted); }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    .status-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .scraper-meta {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .meta-item {
+      background: #0d0d0d;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+    }
+
+    .meta-item-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .meta-item-value {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .scraper-actions { display: flex; gap: 10px; align-items: center; }
+
+    /* ── BUTTONS ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background 0.15s, opacity 0.15s, transform 0.1s;
+      text-decoration: none;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+
+    .btn-secondary {
+      background: #1a1a1a;
+      color: var(--text-primary);
+      border-color: var(--border);
+    }
+    .btn-secondary:hover:not(:disabled) { background: #222; border-color: #2a2a2a; }
+
+    .btn-danger {
+      background: rgba(239,68,68,0.1);
+      color: var(--red);
+      border-color: rgba(239,68,68,0.2);
+    }
+    .btn-danger:hover:not(:disabled) { background: rgba(239,68,68,0.18); }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-secondary);
+      border-color: var(--border);
+    }
+    .btn-ghost:hover:not(:disabled) { background: #161616; color: var(--text-primary); }
+
+    .btn-sm { padding: 6px 12px; font-size: 12px; }
+    .btn-icon { padding: 7px; }
+
+    /* ── INPUTS ── */
+    .input, .textarea, .select {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-family: inherit;
+      padding: 9px 12px;
+      outline: none;
+      transition: border-color 0.15s;
+      width: 100%;
+    }
+
+    .input:focus, .textarea:focus, .select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-dim);
+    }
+
+    .input::placeholder, .textarea::placeholder { color: var(--text-muted); }
+
+    .textarea { resize: vertical; min-height: 80px; }
+
+    .select {
+      appearance: none;
+      cursor: pointer;
+    }
+
+    /* ── FORM GROUPS ── */
+    .form-group { margin-bottom: 16px; }
+    .form-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .form-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* ── TOGGLE ── */
+    .toggle-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .toggle {
+      position: relative;
+      width: 40px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+
+    .toggle input { display: none; }
+
+    .toggle-slider {
+      position: absolute;
+      inset: 0;
+      background: var(--border);
+      border-radius: 11px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .toggle-slider::before {
+      content: '';
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      left: 3px;
+      top: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: transform 0.2s;
+    }
+
+    .toggle input:checked + .toggle-slider { background: var(--accent); }
+    .toggle input:checked + .toggle-slider::before { transform: translateX(18px); }
+
+    /* ── LEADS TABLE ── */
+    .table-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .search-wrap svg {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-family: inherit;
+      padding: 9px 12px 9px 34px;
+      outline: none;
+      transition: border-color 0.15s;
+      width: 100%;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-dim);
+    }
+
+    .search-input::placeholder { color: var(--text-muted); }
+
+    .filter-btn {
+      padding: 7px 13px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-secondary);
+      transition: all 0.15s;
+      user-select: none;
+    }
+
+    .filter-btn:hover { border-color: #2a2a2a; color: var(--text-primary); }
+    .filter-btn.active { background: var(--accent-dim); border-color: rgba(249,115,22,0.3); color: var(--accent); }
+
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    thead th {
+      background: #0d0d0d;
+      padding: 10px 14px;
+      text-align: left;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid rgba(31,31,31,0.8);
+      transition: background 0.12s;
+    }
+
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: rgba(255,255,255,0.02); }
+
+    tbody td {
+      padding: 11px 14px;
+      font-size: 13px;
+      color: var(--text-primary);
+      max-width: 180px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    td.num { color: var(--text-secondary); font-size: 12px; width: 40px; }
+
+    .ig-link {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .ig-link:hover { text-decoration: underline; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .badge-green { background: rgba(34,197,94,0.12); color: var(--green); }
+    .badge-gray { background: rgba(113,113,122,0.15); color: var(--text-secondary); }
+
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 16px;
+    }
+
+    .page-info { font-size: 12px; color: var(--text-secondary); }
+
+    .page-controls { display: flex; gap: 8px; align-items: center; }
+
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 60px 20px;
+      color: var(--text-secondary);
+      gap: 12px;
+    }
+
+    .empty-state svg { color: var(--text-muted); }
+    .empty-state h3 { font-size: 15px; color: var(--text-primary); }
+    .empty-state p { font-size: 13px; text-align: center; }
+
+    /* ── CAMPAIGN CARDS ── */
+    .campaign-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .campaign-stat {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .campaign-stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-secondary);
+    }
+
+    .campaign-stat-value {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .campaign-stats-row {
+      display: flex;
+      gap: 28px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .progress-bar-wrap {
+      height: 6px;
+      background: var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+      margin-top: 12px;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 3px;
+      transition: width 0.5s ease;
+    }
+
+    .campaign-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .limit-input {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-family: inherit;
+      padding: 9px 12px;
+      outline: none;
+      transition: border-color 0.15s;
+      width: 110px;
+    }
+
+    .limit-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-dim);
+    }
+
+    .limit-input::placeholder { color: var(--text-muted); }
+
+    /* ── INFO BANNER ── */
+    .info-banner {
+      background: var(--indigo-dim);
+      border: 1px solid var(--indigo-border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      margin-bottom: 20px;
+    }
+
+    .info-banner svg { color: #818cf8; flex-shrink: 0; margin-top: 1px; }
+
+    .info-banner-text { font-size: 13px; color: #a5b4fc; line-height: 1.5; }
+    .info-banner-text a { color: #818cf8; }
+
+    /* ── SETTINGS ── */
+    .settings-section {
+      margin-bottom: 20px;
+    }
+
+    .settings-section-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .settings-section-title svg { color: var(--accent); }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .save-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--green);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .save-indicator.show { opacity: 1; }
+
+    /* ── MODAL ── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      width: 90%;
+      max-width: 700px;
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: modalIn 0.2s ease;
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.96); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-header h3 { font-size: 15px; font-weight: 600; }
+
+    .modal-close {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 6px;
+      transition: color 0.15s, background 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-close:hover { color: var(--text-primary); background: var(--border); }
+
+    .modal-body {
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .modal-body iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      min-height: 480px;
+      background: #fff;
+    }
+
+    /* ── NOTIFICATIONS ── */
+    .toast-container {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 2000;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 16px;
+      font-size: 13px;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      animation: toastIn 0.25s ease;
+      pointer-events: all;
+      max-width: 320px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .toast-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* ── MOBILE SIDEBAR TOGGLE ── */
+    .sidebar-toggle {
+      display: none;
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 200;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px;
+      cursor: pointer;
+      color: var(--text-primary);
+    }
+
+    .overlay-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 90;
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 900px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .scraper-meta { grid-template-columns: 1fr 1fr; }
+      .campaign-grid { grid-template-columns: 1fr; }
+      .form-row { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 680px) {
+      .sidebar {
+        position: fixed;
+        top: 0; left: 0; bottom: 0;
+        transform: translateX(-100%);
+      }
+
+      .sidebar.open { transform: translateX(0); }
+
+      .sidebar-toggle { display: flex; }
+
+      .overlay-backdrop.open { display: block; }
+
+      .main { padding: 20px 16px; padding-top: 56px; }
+
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    @media (max-width: 420px) {
+      .stats-grid { grid-template-columns: 1fr; }
+      .scraper-meta { grid-template-columns: 1fr; }
+    }
+
+    /* ── SCROLLBAR ── */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3a3a3a; }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Mobile toggle -->
+  <button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+    </svg>
+  </button>
+  <div class="overlay-backdrop" id="overlayBackdrop"></div>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+        </svg>
+      </div>
+      <div>
+        <div class="logo-text">ResendLeads</div>
+        <div class="logo-tagline">Instagram Lead Scraper</div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-label">Navigation</div>
+
+      <div class="nav-item active" data-section="dashboard">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+        </svg>
+        Dashboard
+      </div>
+
+      <div class="nav-item" data-section="leads">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+        Leads
+      </div>
+
+      <div class="nav-item" data-section="email">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>
+        </svg>
+        Email Campaign
+      </div>
+
+      <div class="nav-item" data-section="sms">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+        </svg>
+        SMS Campaign
+      </div>
+
+      <div class="nav-item" data-section="settings">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/>
+        </svg>
+        Settings
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="version-badge">v1.0.0 &mdash; ResendLeads</div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION: DASHBOARD
+    ═══════════════════════════════════════════════════════════ -->
+    <section class="section active" id="section-dashboard">
+      <div class="page-header">
+        <h1>ResendLeads Dashboard</h1>
+        <p>Instagram lead scraper + campaign tool</p>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+          </div>
+          <div class="stat-label">Total Leads</div>
+          <div class="stat-value" id="stat-total">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>
+            </svg>
+          </div>
+          <div class="stat-label">With Email</div>
+          <div class="stat-value" id="stat-email">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 1.27h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.96a16 16 0 0 0 6.29 6.29l.76-.76a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 21.73 17z"/>
+            </svg>
+          </div>
+          <div class="stat-label">With Phone</div>
+          <div class="stat-value" id="stat-phone">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+            </svg>
+          </div>
+          <div class="stat-label">With Website</div>
+          <div class="stat-value" id="stat-website">—</div>
+        </div>
+      </div>
+
+      <!-- Scraper -->
+      <div class="card scraper-card">
+        <div class="scraper-header">
+          <div>
+            <div class="card-title" style="margin-bottom:6px;">Instagram Scraper</div>
+            <div class="scraper-status">
+              <span class="status-dot stopped" id="scraper-dot"></span>
+              <span class="status-label" id="scraper-label">Stopped</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="scraper-meta">
+          <div class="meta-item">
+            <div class="meta-item-label">Current Hashtag</div>
+            <div class="meta-item-value" id="scraper-hashtag">—</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-item-label">Processed</div>
+            <div class="meta-item-value" id="scraper-processed">0</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-item-label">Leads Found</div>
+            <div class="meta-item-value" id="scraper-found">0</div>
+          </div>
+        </div>
+
+        <div class="scraper-actions">
+          <button class="btn btn-primary" id="btn-scraper-start" onclick="scraperStart()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            Start Scraper
+          </button>
+          <button class="btn btn-secondary" id="btn-scraper-stop" onclick="scraperStop()" disabled>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+            Stop
+          </button>
+          <button class="btn btn-ghost" onclick="loadDashboard()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-.08-4"/></svg>
+            Refresh Stats
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION: LEADS
+    ═══════════════════════════════════════════════════════════ -->
+    <section class="section" id="section-leads">
+      <div class="page-header">
+        <h1>Leads</h1>
+        <p>All scraped Instagram leads</p>
+      </div>
+
+      <div class="card">
+        <div class="table-toolbar">
+          <div class="search-wrap">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+            </svg>
+            <input type="text" class="search-input" id="leads-search" placeholder="Search username, name, email…" oninput="debounceLeads()">
+          </div>
+          <button class="filter-btn" id="filter-email" onclick="toggleFilter('email')">Has Email</button>
+          <button class="filter-btn" id="filter-phone" onclick="toggleFilter('phone')">Has Phone</button>
+          <a href="/api/leads/export" class="btn btn-ghost btn-sm" target="_blank">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Export CSV
+          </a>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Username</th>
+                <th>Full Name</th>
+                <th>Followers</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Website</th>
+                <th>Hashtag</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="leads-tbody">
+              <tr><td colspan="9">
+                <div class="empty-state">
+                  <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                  <h3>No leads yet</h3>
+                  <p>Start the scraper to collect Instagram leads.</p>
+                </div>
+              </td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pagination">
+          <span class="page-info" id="leads-page-info">Showing 0 leads</span>
+          <div class="page-controls">
+            <button class="btn btn-ghost btn-sm" id="btn-prev" onclick="leadsPage(-1)" disabled>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+              Prev
+            </button>
+            <span style="font-size:12px;color:var(--text-secondary)" id="leads-page-label">Page 1</span>
+            <button class="btn btn-ghost btn-sm" id="btn-next" onclick="leadsPage(1)" disabled>
+              Next
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION: EMAIL CAMPAIGN
+    ═══════════════════════════════════════════════════════════ -->
+    <section class="section" id="section-email">
+      <div class="page-header">
+        <h1>Email Campaign</h1>
+        <p>Send bulk emails to scraped leads</p>
+      </div>
+
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-title">Campaign Status</div>
+        <div class="campaign-stats-row">
+          <div class="campaign-stat">
+            <div class="campaign-stat-label">Sent</div>
+            <div class="campaign-stat-value" id="email-sent" style="color:var(--green)">—</div>
+          </div>
+          <div class="campaign-stat">
+            <div class="campaign-stat-label">Failed</div>
+            <div class="campaign-stat-value" id="email-failed" style="color:var(--red)">—</div>
+          </div>
+          <div class="campaign-stat">
+            <div class="campaign-stat-label">Pending</div>
+            <div class="campaign-stat-value" id="email-pending" style="color:var(--yellow)">—</div>
+          </div>
+          <div class="campaign-stat">
+            <div class="campaign-stat-label">Leads with Email</div>
+            <div class="campaign-stat-value" id="email-total" style="color:var(--text-primary)">—</div>
+          </div>
+        </div>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar" id="email-progress" style="width:0%"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Controls</div>
+        <div class="campaign-actions">
+          <input type="number" class="limit-input" id="email-limit" placeholder="Limit (all)" min="1">
+          <button class="btn btn-primary" id="btn-email-start" onclick="emailStart()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            Start Campaign
+          </button>
+          <button class="btn btn-secondary" id="btn-email-stop" onclick="emailStop()" disabled>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+            Stop
+          </button>
+          <button class="btn btn-ghost" onclick="openEmailPreview()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            Preview Email
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION: SMS CAMPAIGN
+    ═══════════════════════════════════════════════════════════ -->
+    <section class="section" id="section-sms">
+      <div class="page-header">
+        <h1>SMS Campaign</h1>
+        <p>Send bulk SMS to scraped leads</p>
+      </div>
+
+      <div class="info-banner">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <div class="info-banner-text">
+          <strong>SMS credits via ResendSMS.</strong> Get your API key at <a href="https://resendsms.com" target="_blank">resendsms.com</a> to send SMS campaigns.
+          Optional — you can use ResendLeads just for lead extraction.
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-title">Campaign Status</div>
+        <div class="campaign-stats-row">
+          <div class="campaign-stat">
+            <div class="campaign-stat-label">Sent</div>
+            <div class="campaign-stat-value" id="sms-sent" style="color:var(--green)">—</div>
+          </div>
+          <div class="campaign-stat">
+            <div class="campaign-stat-label">Failed</div>
+            <div class="campaign-stat-value" id="sms-failed" style="color:var(--red)">—</div>
+          </div>
+          <div class="campaign-stat">
+            <div class="campaign-stat-label">Pending</div>
+            <div class="campaign-stat-value" id="sms-pending" style="color:var(--yellow)">—</div>
+          </div>
+          <div class="campaign-stat">
+            <div class="campaign-stat-label">Leads with Phone</div>
+            <div class="campaign-stat-value" id="sms-total" style="color:var(--text-primary)">—</div>
+          </div>
+        </div>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar" id="sms-progress" style="width:0%"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Controls</div>
+        <div class="campaign-actions">
+          <input type="number" class="limit-input" id="sms-limit" placeholder="Limit (all)" min="1">
+          <button class="btn btn-primary" id="btn-sms-start" onclick="smsStart()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            Start Campaign
+          </button>
+          <button class="btn btn-secondary" id="btn-sms-stop" onclick="smsStop()" disabled>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+            Stop
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SECTION: SETTINGS
+    ═══════════════════════════════════════════════════════════ -->
+    <section class="section" id="section-settings">
+      <div class="page-header">
+        <h1>Settings</h1>
+        <p>Configure credentials, scraper and campaign options</p>
+      </div>
+
+      <!-- Instagram Credentials -->
+      <div class="card settings-section">
+        <div class="settings-section-title">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+          Instagram Credentials
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Username</label>
+            <input type="text" class="input" id="cfg-ig-username" placeholder="your_instagram_username">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Password</label>
+            <input type="password" class="input" id="cfg-ig-password" placeholder="••••••••">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Session ID <span style="color:var(--text-muted);font-weight:400;">(optional — skip login)</span></label>
+          <input type="text" class="input" id="cfg-ig-session" placeholder="sessionid cookie value">
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <button class="btn btn-primary" onclick="saveConfig('instagram')">Save Credentials</button>
+          <span class="save-indicator" id="save-ig">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            Saved!
+          </span>
+        </div>
+      </div>
+
+      <!-- Scraper Settings -->
+      <div class="card settings-section">
+        <div class="settings-section-title">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+          </svg>
+          Scraper Settings
+        </div>
+        <div class="form-group">
+          <label class="form-label">Hashtags <span style="color:var(--text-muted);font-weight:400;">(one per line)</span></label>
+          <textarea class="textarea" id="cfg-hashtags" placeholder="#fitness&#10;#smallbusiness&#10;#entrepreneur" style="min-height:100px;"></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Min Followers</label>
+            <input type="number" class="input" id="cfg-min-followers" placeholder="1000" min="0">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Amount per Hashtag</label>
+            <input type="number" class="input" id="cfg-amount-per-hashtag" placeholder="100" min="1">
+          </div>
+        </div>
+        <div class="form-group">
+          <div class="toggle-wrap">
+            <label class="toggle">
+              <input type="checkbox" id="cfg-only-business">
+              <span class="toggle-slider"></span>
+            </label>
+            <span style="font-size:13px;color:var(--text-primary);">Only business accounts</span>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <button class="btn btn-primary" onclick="saveConfig('scraper')">Save Scraper Settings</button>
+          <span class="save-indicator" id="save-scraper">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            Saved!
+          </span>
+        </div>
+      </div>
+
+      <!-- Email Config -->
+      <div class="card settings-section">
+        <div class="settings-section-title">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>
+          </svg>
+          Email Configuration
+        </div>
+        <div class="form-group">
+          <label class="form-label">Resend API Key</label>
+          <input type="password" class="input" id="cfg-resend-key" placeholder="re_xxxxxxxxxxxxxxxxxxxx">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">From Address</label>
+            <input type="email" class="input" id="cfg-email-from" placeholder="hello@yourdomain.com">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Subject</label>
+            <input type="text" class="input" id="cfg-email-subject" placeholder="Hey {{first_name}}, check this out!">
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <button class="btn btn-primary" onclick="saveConfig('email')">Save Email Config</button>
+          <span class="save-indicator" id="save-email">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            Saved!
+          </span>
+        </div>
+      </div>
+
+      <!-- SMS Config -->
+      <div class="card settings-section">
+        <div class="settings-section-title">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+          SMS Configuration
+        </div>
+        <div class="form-group">
+          <div class="toggle-wrap">
+            <label class="toggle">
+              <input type="checkbox" id="cfg-sms-enabled">
+              <span class="toggle-slider"></span>
+            </label>
+            <span style="font-size:13px;color:var(--text-primary);">Enable SMS campaigns</span>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">API URL</label>
+            <input type="url" class="input" id="cfg-sms-api-url" placeholder="https://api.labsmobile.com/json/send">
+          </div>
+          <div class="form-group">
+            <label class="form-label">API Key</label>
+            <input type="password" class="input" id="cfg-sms-api-key" placeholder="your_api_key">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Sender ID</label>
+          <input type="text" class="input" id="cfg-sms-sender" placeholder="MyBrand" maxlength="11">
+          <div class="form-hint">Max 11 characters for alphanumeric sender ID</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Message Template</label>
+          <textarea class="textarea" id="cfg-sms-message" placeholder="Hi {{first_name}}, we have a special offer for you! Visit resendsms.com"></textarea>
+          <div class="form-hint">Use <code style="background:#1a1a1a;padding:1px 5px;border-radius:3px;font-family:monospace;">{{first_name}}</code> to personalize the message</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <button class="btn btn-primary" onclick="saveConfig('sms')">Save SMS Config</button>
+          <span class="save-indicator" id="save-sms">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            Saved!
+          </span>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     EMAIL PREVIEW MODAL
+═══════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="email-modal" onclick="handleModalClick(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Email Preview</h3>
+      <button class="modal-close" onclick="closeEmailPreview()" aria-label="Close">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <iframe id="email-preview-frame" src="about:blank" title="Email Preview"></iframe>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+  // ═══════════════════════════════════════════════════════════
+  //  STATE
+  // ═══════════════════════════════════════════════════════════
+  const state = {
+    currentSection: 'dashboard',
+    leadsPage: 1,
+    leadsPerPage: 50,
+    leadsSearch: '',
+    leadsFilterEmail: false,
+    leadsFilterPhone: false,
+    leadsTotalPages: 1,
+    leadsTotal: 0,
+    scraperRunning: false,
+    emailRunning: false,
+    smsRunning: false,
+    emailInterval: null,
+    smsInterval: null,
+    scraperInterval: null,
+    debounceTimer: null,
+  };
+
+  // ═══════════════════════════════════════════════════════════
+  //  NAVIGATION
+  // ═══════════════════════════════════════════════════════════
+  function navigate(section) {
+    // Update nav items
+    document.querySelectorAll('.nav-item').forEach(el => {
+      el.classList.toggle('active', el.dataset.section === section);
+    });
+
+    // Update sections
+    document.querySelectorAll('.section').forEach(el => {
+      el.classList.toggle('active', el.id === `section-${section}`);
+    });
+
+    state.currentSection = section;
+
+    // Close mobile sidebar
+    closeSidebar();
+
+    // Load section data
+    if (section === 'dashboard') loadDashboard();
+    else if (section === 'leads') loadLeads();
+    else if (section === 'email') loadEmailStatus();
+    else if (section === 'sms') loadSmsStatus();
+    else if (section === 'settings') loadConfig();
+  }
+
+  document.querySelectorAll('.nav-item').forEach(el => {
+    el.addEventListener('click', () => navigate(el.dataset.section));
+  });
+
+  // ═══════════════════════════════════════════════════════════
+  //  SIDEBAR MOBILE
+  // ═══════════════════════════════════════════════════════════
+  const sidebar = document.getElementById('sidebar');
+  const sidebarToggle = document.getElementById('sidebarToggle');
+  const overlayBackdrop = document.getElementById('overlayBackdrop');
+
+  sidebarToggle.addEventListener('click', () => {
+    sidebar.classList.toggle('open');
+    overlayBackdrop.classList.toggle('open');
+  });
+
+  overlayBackdrop.addEventListener('click', closeSidebar);
+
+  function closeSidebar() {
+    sidebar.classList.remove('open');
+    overlayBackdrop.classList.remove('open');
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  //  API HELPERS
+  // ═══════════════════════════════════════════════════════════
+  async function apiFetch(url, options = {}) {
+    try {
+      const res = await fetch(url, {
+        headers: { 'Content-Type': 'application/json', ...options.headers },
+        ...options,
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    } catch (err) {
+      console.warn(`API error [${url}]:`, err.message);
+      return null;
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  //  TOASTS
+  // ═══════════════════════════════════════════════════════════
+  function showToast(message, type = 'info') {
+    const colors = { success: '#22c55e', error: '#ef4444', info: '#f97316', warning: '#eab308' };
+    const container = document.getElementById('toast-container');
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.innerHTML = `<span class="toast-dot" style="background:${colors[type] || colors.info}"></span>${escapeHtml(message)}`;
+    container.appendChild(toast);
+    setTimeout(() => {
+      toast.style.opacity = '0';
+      toast.style.transform = 'translateY(10px)';
+      toast.style.transition = 'opacity 0.3s, transform 0.3s';
+      setTimeout(() => toast.remove(), 300);
+    }, 3500);
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  //  UTILS
+  // ═══════════════════════════════════════════════════════════
+  function escapeHtml(str) {
+    if (!str) return '';
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function fmt(val) {
+    if (val === null || val === undefined) return '—';
+    return Number(val).toLocaleString();
+  }
+
+  function truncate(str, n = 24) {
+    if (!str) return '';
+    return str.length > n ? str.slice(0, n) + '…' : str;
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  //  DASHBOARD
+  // ═══════════════════════════════════════════════════════════
+  async function loadDashboard() {
+    const [stats, scraperStatus] = await Promise.all([
+      apiFetch('/api/leads/stats'),
+      apiFetch('/api/scraper/status'),
+    ]);
+
+    if (stats) {
+      document.getElementById('stat-total').textContent = fmt(stats.total);
+      document.getElementById('stat-email').textContent = fmt(stats.with_email);
+      document.getElementById('stat-phone').textContent = fmt(stats.with_phone);
+      document.getElementById('stat-website').textContent = fmt(stats.with_website);
+    }
+
+    if (scraperStatus) {
+      updateScraperUI(scraperStatus);
+    }
+  }
+
+  function updateScraperUI(s) {
+    const running = s.running === true || s.status === 'running';
+    state.scraperRunning = running;
+
+    const dot = document.getElementById('scraper-dot');
+    const label = document.getElementById('scraper-label');
+    const btnStart = document.getElementById('btn-scraper-start');
+    const btnStop = document.getElementById('btn-scraper-stop');
+
+    dot.className = 'status-dot ' + (running ? 'running' : 'stopped');
+    label.textContent = running ? 'Running' : 'Stopped';
+    btnStart.disabled = running;
+    btnStop.disabled = !running;
+
+    document.getElementById('scraper-hashtag').textContent = s.current_hashtag || '—';
+    document.getElementById('scraper-processed').textContent = fmt(s.processed ?? 0);
+    document.getElementById('scraper-found').textContent = fmt(s.found ?? 0);
+  }
+
+  async function scraperStart() {
+    const res = await apiFetch('/api/scraper/start', { method: 'POST' });
+    if (res) {
+      showToast('Scraper started', 'success');
+      startScraperPolling();
+    } else {
+      showToast('Failed to start scraper', 'error');
+    }
+  }
+
+  async function scraperStop() {
+    const res = await apiFetch('/api/scraper/stop', { method: 'POST' });
+    if (res) {
+      showToast('Scraper stopped', 'info');
+      stopScraperPolling();
+      loadDashboard();
+    } else {
+      showToast('Failed to stop scraper', 'error');
+    }
+  }
+
+  function startScraperPolling() {
+    stopScraperPolling();
+    state.scraperInterval = setInterval(async () => {
+      const s = await apiFetch('/api/scraper/status');
+      if (s) {
+        updateScraperUI(s);
+        if (!s.running && s.status !== 'running') stopScraperPolling();
+      }
+    }, 3000);
+  }
+
+  function stopScraperPolling() {
+    if (state.scraperInterval) { clearInterval(state.scraperInterval); state.scraperInterval = null; }
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  //  LEADS
+  // ═══════════════════════════════════════════════════════════
+  async function loadLeads() {
+    const params = new URLSearchParams({
+      page: state.leadsPage,
+      per_page: state.leadsPerPage,
+      search: state.leadsSearch,
+      has_email: state.leadsFilterEmail ? '1' : '',
+      has_phone: state.leadsFilterPhone ? '1' : '',
+    });
+
+    const data = await apiFetch(`/api/leads?${params}`);
+    renderLeads(data);
+  }
+
+  function renderLeads(data) {
+    const tbody = document.getElementById('leads-tbody');
+
+    if (!data || !data.leads || data.leads.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="9">
+        <div class="empty-state">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+          <h3>No leads found</h3>
+          <p>Try changing your search or filters.</p>
+        </div>
+      </td></tr>`;
+      document.getElementById('leads-page-info').textContent = 'Showing 0 leads';
+      document.getElementById('btn-prev').disabled = true;
+      document.getElementById('btn-next').disabled = true;
+      document.getElementById('leads-page-label').textContent = 'Page 1';
+      return;
+    }
+
+    const { leads, total, pages, page } = data;
+    state.leadsTotalPages = pages || 1;
+    state.leadsTotal = total || leads.length;
+    state.leadsPage = page || 1;
+
+    const offset = (state.leadsPage - 1) * state.leadsPerPage;
+
+    tbody.innerHTML = leads.map((lead, i) => {
+      const emailBadge = lead.email
+        ? `<span class="badge badge-green">${escapeHtml(truncate(lead.email, 22))}</span>`
+        : `<span style="color:var(--text-muted)">—</span>`;
+      const phoneBadge = lead.phone
+        ? `<span style="color:var(--text-primary)">${escapeHtml(lead.phone)}</span>`
+        : `<span style="color:var(--text-muted)">—</span>`;
+      const websiteBadge = lead.website
+        ? `<a href="${escapeHtml(lead.website)}" target="_blank" style="color:var(--blue);text-decoration:none;">${escapeHtml(truncate(lead.website, 20))}</a>`
+        : `<span style="color:var(--text-muted)">—</span>`;
+
+      return `<tr>
+        <td class="num">${offset + i + 1}</td>
+        <td><a class="ig-link" href="https://instagram.com/${escapeHtml(lead.username)}" target="_blank">@${escapeHtml(lead.username)}</a></td>
+        <td style="color:var(--text-secondary)">${escapeHtml(truncate(lead.full_name || '', 20)) || '<span style="color:var(--text-muted)">—</span>'}</td>
+        <td style="font-variant-numeric:tabular-nums">${lead.followers ? fmt(lead.followers) : '<span style="color:var(--text-muted)">—</span>'}</td>
+        <td>${emailBadge}</td>
+        <td>${phoneBadge}</td>
+        <td>${websiteBadge}</td>
+        <td><span style="color:var(--text-secondary);font-size:12px;">${escapeHtml(lead.hashtag || '—')}</span></td>
+        <td>
+          <button class="btn btn-danger btn-sm btn-icon" onclick="deleteLead('${escapeHtml(lead.username)}')" title="Delete lead">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+          </button>
+        </td>
+      </tr>`;
+    }).join('');
+
+    const showing = leads.length;
+    document.getElementById('leads-page-info').textContent = `Showing ${showing} of ${fmt(state.leadsTotal)} leads`;
+    document.getElementById('leads-page-label').textContent = `Page ${state.leadsPage} of ${state.leadsTotalPages}`;
+    document.getElementById('btn-prev').disabled = state.leadsPage <= 1;
+    document.getElementById('btn-next').disabled = state.leadsPage >= state.leadsTotalPages;
+  }
+
+  async function deleteLead(username) {
+    if (!confirm(`Delete lead @${username}?`)) return;
+    const res = await apiFetch(`/api/leads/${encodeURIComponent(username)}`, { method: 'DELETE' });
+    if (res !== null) {
+      showToast(`Deleted @${username}`, 'success');
+      loadLeads();
+    } else {
+      showToast('Failed to delete lead', 'error');
+    }
+  }
+
+  function leadsPage(delta) {
+    const newPage = state.leadsPage + delta;
+    if (newPage < 1 || newPage > state.leadsTotalPages) return;
+    state.leadsPage = newPage;
+    loadLeads();
+  }
+
+  function toggleFilter(type) {
+    if (type === 'email') {
+      state.leadsFilterEmail = !state.leadsFilterEmail;
+      document.getElementById('filter-email').classList.toggle('active', state.leadsFilterEmail);
+    } else if (type === 'phone') {
+      state.leadsFilterPhone = !state.leadsFilterPhone;
+      document.getElementById('filter-phone').classList.toggle('active', state.leadsFilterPhone);
+    }
+    state.leadsPage = 1;
+    loadLeads();
+  }
+
+  function debounceLeads() {
+    clearTimeout(state.debounceTimer);
+    state.debounceTimer = setTimeout(() => {
+      state.leadsSearch = document.getElementById('leads-search').value;
+      state.leadsPage = 1;
+      loadLeads();
+    }, 350);
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  //  EMAIL CAMPAIGN
+  // ═══════════════════════════════════════════════════════════
+  async function loadEmailStatus() {
+    const s = await apiFetch('/api/mail/status');
+    if (s) updateEmailUI(s);
+  }
+
+  function updateEmailUI(s) {
+    const running = s.running === true || s.status === 'running';
+    state.emailRunning = running;
+
+    document.getElementById('email-sent').textContent = fmt(s.sent ?? 0);
+    document.getElementById('email-failed').textContent = fmt(s.failed ?? 0);
+    document.getElementById('email-pending').textContent = fmt(s.pending ?? 0);
+    document.getElementById('email-total').textContent = fmt(s.leads_with_email ?? 0);
+
+    const total = (s.leads_with_email || 0);
+    const done = (s.sent || 0) + (s.failed || 0);
+    const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+    document.getElementById('email-progress').style.width = pct + '%';
+
+    document.getElementById('btn-email-start').disabled = running;
+    document.getElementById('btn-email-stop').disabled = !running;
+
+    if (running && !state.emailInterval) startEmailPolling();
+    else if (!running && state.emailInterval) stopEmailPolling();
+  }
+
+  async function emailStart() {
+    const limit = document.getElementById('email-limit').value;
+    const body = limit ? { limit: parseInt(limit, 10) } : {};
+    const res = await apiFetch('/api/mail/start', { method: 'POST', body: JSON.stringify(body) });
+    if (res) {
+      showToast('Email campaign started', 'success');
+      startEmailPolling();
+    } else {
+      showToast('Failed to start email campaign', 'error');
+    }
+  }
+
+  async function emailStop() {
+    const res = await apiFetch('/api/mail/stop', { method: 'POST' });
+    if (res) {
+      showToast('Email campaign stopped', 'info');
+      stopEmailPolling();
+      loadEmailStatus();
+    } else {
+      showToast('Failed to stop email campaign', 'error');
+    }
+  }
+
+  function startEmailPolling() {
+    stopEmailPolling();
+    state.emailInterval = setInterval(loadEmailStatus, 3000);
+  }
+
+  function stopEmailPolling() {
+    if (state.emailInterval) { clearInterval(state.emailInterval); state.emailInterval = null; }
+  }
+
+  function openEmailPreview() {
+    document.getElementById('email-preview-frame').src = '/api/mail/preview';
+    document.getElementById('email-modal').classList.add('open');
+  }
+
+  function closeEmailPreview() {
+    document.getElementById('email-modal').classList.remove('open');
+    document.getElementById('email-preview-frame').src = 'about:blank';
+  }
+
+  function handleModalClick(e) {
+    if (e.target === document.getElementById('email-modal')) closeEmailPreview();
+  }
+
+  // Keyboard close
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeEmailPreview();
+  });
+
+  // ═══════════════════════════════════════════════════════════
+  //  SMS CAMPAIGN
+  // ═══════════════════════════════════════════════════════════
+  async function loadSmsStatus() {
+    const s = await apiFetch('/api/sms/status');
+    if (s) updateSmsUI(s);
+  }
+
+  function updateSmsUI(s) {
+    const running = s.running === true || s.status === 'running';
+    state.smsRunning = running;
+
+    document.getElementById('sms-sent').textContent = fmt(s.sent ?? 0);
+    document.getElementById('sms-failed').textContent = fmt(s.failed ?? 0);
+    document.getElementById('sms-pending').textContent = fmt(s.pending ?? 0);
+    document.getElementById('sms-total').textContent = fmt(s.leads_with_phone ?? 0);
+
+    const total = (s.leads_with_phone || 0);
+    const done = (s.sent || 0) + (s.failed || 0);
+    const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+    document.getElementById('sms-progress').style.width = pct + '%';
+
+    document.getElementById('btn-sms-start').disabled = running;
+    document.getElementById('btn-sms-stop').disabled = !running;
+
+    if (running && !state.smsInterval) startSmsPolling();
+    else if (!running && state.smsInterval) stopSmsPolling();
+  }
+
+  async function smsStart() {
+    const limit = document.getElementById('sms-limit').value;
+    const body = limit ? { limit: parseInt(limit, 10) } : {};
+    const res = await apiFetch('/api/sms/start', { method: 'POST', body: JSON.stringify(body) });
+    if (res) {
+      showToast('SMS campaign started', 'success');
+      startSmsPolling();
+    } else {
+      showToast('Failed to start SMS campaign', 'error');
+    }
+  }
+
+  async function smsStop() {
+    const res = await apiFetch('/api/sms/stop', { method: 'POST' });
+    if (res) {
+      showToast('SMS campaign stopped', 'info');
+      stopSmsPolling();
+      loadSmsStatus();
+    } else {
+      showToast('Failed to stop SMS campaign', 'error');
+    }
+  }
+
+  function startSmsPolling() {
+    stopSmsPolling();
+    state.smsInterval = setInterval(loadSmsStatus, 3000);
+  }
+
+  function stopSmsPolling() {
+    if (state.smsInterval) { clearInterval(state.smsInterval); state.smsInterval = null; }
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  //  SETTINGS
+  // ═══════════════════════════════════════════════════════════
+  async function loadConfig() {
+    const cfg = await apiFetch('/api/config');
+    if (!cfg) return;
+
+    // Instagram
+    setVal('cfg-ig-username', cfg.instagram?.username || '');
+    setVal('cfg-ig-password', cfg.instagram?.password ? '••••••••' : '');
+    setVal('cfg-ig-session', cfg.instagram?.session_id || '');
+
+    // Scraper
+    const hashtags = cfg.scraper?.hashtags;
+    setVal('cfg-hashtags', Array.isArray(hashtags) ? hashtags.join('\n') : (hashtags || ''));
+    setVal('cfg-min-followers', cfg.scraper?.min_followers ?? '');
+    setVal('cfg-amount-per-hashtag', cfg.scraper?.amount_per_hashtag ?? '');
+    setCheck('cfg-only-business', cfg.scraper?.only_business_accounts ?? false);
+
+    // Email
+    setVal('cfg-resend-key', cfg.email?.resend_api_key ? '••••••••' : '');
+    setVal('cfg-email-from', cfg.email?.from || '');
+    setVal('cfg-email-subject', cfg.email?.subject || '');
+
+    // SMS
+    setCheck('cfg-sms-enabled', cfg.sms?.enabled ?? false);
+    setVal('cfg-sms-api-url', cfg.sms?.api_url || '');
+    setVal('cfg-sms-api-key', cfg.sms?.api_key ? '••••••••' : '');
+    setVal('cfg-sms-sender', cfg.sms?.sender_id || '');
+    setVal('cfg-sms-message', cfg.sms?.message || '');
+  }
+
+  function setVal(id, val) {
+    const el = document.getElementById(id);
+    if (el) el.value = val;
+  }
+
+  function setCheck(id, val) {
+    const el = document.getElementById(id);
+    if (el) el.checked = val;
+  }
+
+  async function saveConfig(section) {
+    let payload = {};
+
+    if (section === 'instagram') {
+      payload = {
+        instagram: {
+          username: document.getElementById('cfg-ig-username').value,
+          password: document.getElementById('cfg-ig-password').value,
+          session_id: document.getElementById('cfg-ig-session').value,
+        }
+      };
+    } else if (section === 'scraper') {
+      const raw = document.getElementById('cfg-hashtags').value;
+      const hashtags = raw.split('\n').map(h => h.trim()).filter(Boolean);
+      payload = {
+        scraper: {
+          hashtags,
+          min_followers: parseInt(document.getElementById('cfg-min-followers').value, 10) || 0,
+          amount_per_hashtag: parseInt(document.getElementById('cfg-amount-per-hashtag').value, 10) || 100,
+          only_business_accounts: document.getElementById('cfg-only-business').checked,
+        }
+      };
+    } else if (section === 'email') {
+      payload = {
+        email: {
+          resend_api_key: document.getElementById('cfg-resend-key').value,
+          from: document.getElementById('cfg-email-from').value,
+          subject: document.getElementById('cfg-email-subject').value,
+        }
+      };
+    } else if (section === 'sms') {
+      payload = {
+        sms: {
+          enabled: document.getElementById('cfg-sms-enabled').checked,
+          api_url: document.getElementById('cfg-sms-api-url').value,
+          api_key: document.getElementById('cfg-sms-api-key').value,
+          sender_id: document.getElementById('cfg-sms-sender').value,
+          message: document.getElementById('cfg-sms-message').value,
+        }
+      };
+    }
+
+    const res = await apiFetch('/api/config', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+
+    const indicatorMap = {
+      instagram: 'save-ig',
+      scraper: 'save-scraper',
+      email: 'save-email',
+      sms: 'save-sms',
+    };
+
+    const indicatorId = indicatorMap[section];
+    const indicator = document.getElementById(indicatorId);
+
+    if (res !== null) {
+      showToast('Settings saved', 'success');
+      if (indicator) {
+        indicator.classList.add('show');
+        setTimeout(() => indicator.classList.remove('show'), 2500);
+      }
+    } else {
+      showToast('Failed to save settings', 'error');
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  //  INIT
+  // ═══════════════════════════════════════════════════════════
+  (function init() {
+    loadDashboard();
+
+    // Poll scraper status on dashboard
+    state.scraperInterval = setInterval(async () => {
+      if (state.currentSection !== 'dashboard') return;
+      if (!state.scraperRunning) return;
+      const s = await apiFetch('/api/scraper/status');
+      if (s) updateScraperUI(s);
+    }, 5000);
+  })();
+</script>
+</body>
+</html>

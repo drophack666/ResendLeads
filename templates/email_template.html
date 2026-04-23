@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<style>
+  body{font-family:'Segoe UI',Arial,sans-serif;background:#0f1117;color:#e2e8f0;margin:0;padding:0}
+  .wrap{max-width:600px;margin:0 auto;padding:32px 16px}
+  h1{color:#f97316;font-size:22px;margin-bottom:4px}
+  h2{color:#fb923c;font-size:16px;border-bottom:1px solid #27272a;padding-bottom:6px;margin-top:28px}
+  p,li{font-size:15px;line-height:1.7;color:#cbd5e1}
+  ul{padding-left:20px}
+  .cta{display:block;width:fit-content;margin:24px auto;background:#f97316;color:#fff!important;text-decoration:none;padding:14px 36px;border-radius:10px;font-size:16px;font-weight:700;text-align:center}
+  .footer{font-size:12px;color:#52525b;margin-top:32px;border-top:1px solid #27272a;padding-top:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p>Hi {{first_name}},</p>
+
+  <h1>We'd love to connect with you</h1>
+  <p>We noticed your profile on Instagram and wanted to reach out personally.</p>
+
+  <!-- Edit this section with your campaign message -->
+  <h2>Why we're reaching out</h2>
+  <p>Edit this template in <strong>templates/email_template.html</strong> to customize your campaign message.</p>
+  <ul>
+    <li>Available variable: <code>{{first_name}}</code>, <code>{{name}}</code>, <code>{{username}}</code></li>
+    <li>Also available: <code>{{website}}</code>, <code>{{phone}}</code>, <code>{{followers}}</code></li>
+  </ul>
+
+  <a class="cta" href="https://yoursite.com">Learn more →</a>
+
+  <div class="footer">
+    <p>You received this email because your profile appeared on Instagram.<br/>
+    If you prefer not to receive emails, please ignore this message.</p>
+  </div>
+</div>
+</body>
+</html>

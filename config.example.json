@@ -1,0 +1,36 @@
+{
+  "email": {
+    "resend_api_key": "re_YOUR_API_KEY_HERE",
+    "from": "Your Brand <noreply@yourdomain.com>",
+    "subject": "Subject of your email campaign",
+    "delay_between_emails": [3, 6]
+  },
+  "sms": {
+    "enabled": false,
+    "api_url": "https://resendsms.com",
+    "api_key": "YOUR_RESENDSMS_API_KEY",
+    "sender_id": "YourBrand",
+    "message": "Hi {{name}}, check us out at https://yoursite.com — Reply STOP to unsubscribe.",
+    "delay_between_sms": [2, 5]
+  },
+  "instagram": {
+    "username": "your_instagram_user",
+    "password": "your_instagram_password",
+    "session_id": ""
+  },
+  "scraping": {
+    "hashtags": [
+      "realestate",
+      "startup",
+      "entrepreneur",
+      "smallbusiness"
+    ],
+    "only_business_accounts": true,
+    "min_followers": 100,
+    "page_size": 50,
+    "delay_between_users": [4, 8],
+    "delay_between_pages": [20, 40],
+    "delay_between_hashtags": [45, 90],
+    "amount_per_hashtag": 100
+  }
+}

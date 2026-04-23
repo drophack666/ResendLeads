@@ -1,0 +1,37 @@
+# Config with real credentials — NEVER commit this
+config.json
+
+# Scraped data (can be large)
+data/leads.json
+data/leads.csv
+data/emails_sent.json
+data/sms_sent.json
+data/session.json
+data/status.json
+data/mail_status.json
+data/sms_status.json
+
+# Logs
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.venv/
+*.egg-info/
+dist/
+build/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
